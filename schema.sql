@@ -66,19 +66,21 @@ CREATE TABLE IF NOT EXISTS bookings (
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-
 -- =========================================
 -- INDEXES
 -- =========================================
 
--- Email already has an automatic unique index.
-
+-- Events
 CREATE INDEX idx_events_organizer_id
 ON events(organizer_id);
 
 CREATE INDEX idx_events_date
 ON events(date);
 
+CREATE INDEX idx_events_category_date
+ON events(category, date);
+
+-- Bookings
 CREATE INDEX idx_bookings_event_id
 ON bookings(event_id);
 
