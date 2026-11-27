@@ -16,8 +16,8 @@ const registerUser = async (payload: unknown) => {
     role,
     password: hashedPassword,
   });
-  delete result.rows[0].password
-  return result.rows[0];
+  delete result.password
+  return result;
 };
 
 const loginUser = async (payload: unknown) => {

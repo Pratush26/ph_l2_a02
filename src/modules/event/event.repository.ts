@@ -34,7 +34,7 @@ const createEvent = async (
     ],
   );
 
-  return result;
+  return result.rows[0];
 };
 
 const getEventById = async (id: string) => {
@@ -77,7 +77,7 @@ const updateEvent = async ({
   id: string;
   payload: Partial<TUpdateEvent>;
 }) => {
-  const { title, description, category, date, location, total_seats, price } =
+  const { title, description, category, date, location, total_seats, price, available_seats } =
     payload;
 
   const result = await pool.query(
@@ -90,8 +90,9 @@ const updateEvent = async ({
         date = COALESCE($4, date),
         location = COALESCE($5, location),
         total_seats = COALESCE($6, total_seats),
-        price = COALESCE($7, price),
-      WHERE id = $8
+        available_seats = COALESCE($7, available_seats),
+        price = COALESCE($8, price),
+      WHERE id = $9
       RETURNING *
     `,
     [
@@ -101,6 +102,7 @@ const updateEvent = async ({
       date ?? null,
       location ?? null,
       total_seats ?? null,
+      available_seats ?? null,
       price ?? null,
       id,
     ],

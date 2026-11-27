@@ -12,7 +12,7 @@ const registerUser = async (payload: TSignup) => {
     [name, email, password, role ?? "attendee"],
   );
 
-  return result;
+  return result.rows[0];
 };
 
 const getUserByEmail = async (email: string) => {

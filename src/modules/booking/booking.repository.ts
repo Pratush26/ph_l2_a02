@@ -1,109 +1,43 @@
 import { pool } from "../../config/db";
-import type { TCreateBooking } from "./booking.schema";
+import type { TCreateBooking, TUpdateBooking } from "./booking.schema";
 
 const createbooking = async (
-  payload: TCreateBooking & { attendee_id: string },
+  payload: TCreateBooking,
 ) => {
-  const {
-    title,
-    category,
-    date,
-    description,
-    location,
-    price,
-    total_seats,
-    organizer_id,
-  } = payload;
+  const { event_id, tickets_booked, attendee_id, total_price } = payload;
 
   const result = await pool.query(
     `
     INSERT INTO bookings 
-    (title, category, date, description, location, price, total_seats, available_seats, organizer_id)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)
+    (event_id, tickets_booked, attendee_id, total_price, status)
+    VALUES ($1, $2, $3, $4, $5)
     RETURNING *
     `,
-    [
-      title,
-      category,
-      date,
-      description,
-      location,
-      price,
-      total_seats,
-      organizer_id,
-    ],
+    [event_id, tickets_booked, attendee_id, total_price, "confirmed"],
   );
 
   return result;
 };
 
-const getbookingById = async (id: string) => {
+const getbookingByAttendeeId = async (id: string) => {
   const result = await pool.query(
     `SELECT * FROM bookings
-    INNER JOIN users ON bookings.organizer_id = users.id
-    WHERE id = $1
+    WHERE attendee_id = $1
     `,
     [id],
   );
-  return result;
+  return result.rows[0];
 };
 
-const getbookings = async (search?: string) => {
+const cancelBooking = async (id: string) => {
   const result = await pool.query(
     `
-      SELECT * FROM bookings
-      WHERE
-        ($1::TEXT IS NULL OR
-          title ILIKE '%' || $1 || '%' OR
-          description ILIKE '%' || $1 || '%'
-        )
-      ORDER BY created_at DESC
-    `,
-    [search || null],
-  );
-
-  return result.rows;
-};
-
-const deletebooking = async (id: string) => {
-  const result = await pool.query("DELETE FROM bookings WHERE id = $1", [id]);
-  return result;
-};
-
-const updatebooking = async ({
-  id,
-  payload,
-}: {
-  id: string;
-  payload: Partial<TUpdatebooking>;
-}) => {
-  const { title, description, category, date, location, total_seats, price } =
-    payload;
-
-  const result = await pool.query(
-    `
-      UPDATE users
-      SET
-        title = COALESCE($1, title),
-        description = COALESCE($2, description),
-        category = COALESCE($3, category),
-        date = COALESCE($4, date),
-        location = COALESCE($5, location),
-        total_seats = COALESCE($6, total_seats),
-        price = COALESCE($7, price),
-      WHERE id = $8
+      UPDATE events
+      SET status = "cancelled"
+      WHERE id = $1
       RETURNING *
     `,
-    [
-      title ?? null,
-      description ?? null,
-      category ?? null,
-      date ?? null,
-      location ?? null,
-      total_seats ?? null,
-      price ?? null,
-      id,
-    ],
+    [id],
   );
 
   return result;
@@ -111,8 +45,6 @@ const updatebooking = async ({
 
 export const bookingRepository = {
   createbooking,
-  getbookings,
-  getbookingById,
-  updatebooking,
-  deletebooking,
+  getbookingByAttendeeId,
+  cancelBooking,
 };

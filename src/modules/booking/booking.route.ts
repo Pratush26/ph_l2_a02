@@ -5,7 +5,7 @@ import { authMiddleware } from "../../middleware/authVerifier";
 
 const bookingRouter = Router();
 
-bookingRouter.get("/", bookingController.registerUser);
+bookingRouter.get("/", bookingController.createbooking);
 bookingRouter.post("/", authMiddleware.authorizedRoles("attendee_id") bookingController.loginUser);
 bookingRouter.patch("/:id/cancel", authMiddleware.verifyToken, validateParamId, bookingController.loginUser);
 

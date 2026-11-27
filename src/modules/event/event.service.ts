@@ -4,7 +4,6 @@ import {
   CreateEventSchema,
   UpdateEventSchema,
   type TPEvent,
-  type TUpdateEvent,
 } from "./event.schema";
 
 const createEvent = async (payload: unknown, organizer_id: string) => {
@@ -15,7 +14,7 @@ const createEvent = async (payload: unknown, organizer_id: string) => {
     organizer_id,
   });
 
-  return result.rows[0];
+  return result;
 };
 
 const getEvents = async (search?: string) => {

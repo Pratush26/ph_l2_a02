@@ -28,7 +28,10 @@ export const EventSchema = CreateEventSchema.extend({
 });
 
 // Update event
-export const UpdateEventSchema = CreateEventSchema.partial()
+export const UpdateEventSchema = CreateEventSchema.extend({
+  available_seats: z.number().int().min(0),
+  })
+  .partial()
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field is required",
   });
