@@ -7,12 +7,12 @@ export const CreateBookingSchema = z.object({
   tickets_booked: z.number().int().positive("You must book at least one ticket"),
   attendee_id: z.uuid(),
   total_price: z.number().min(0),
-  status: BookingStatusSchema,
 });
 
 // Complete booking
 export const BookingSchema = CreateBookingSchema.extend({
   id: z.uuid(),
+  status: BookingStatusSchema,
   created_at: z.coerce.date(),
   updated_at: z.coerce.date(),
 });
