@@ -10,6 +10,9 @@ eventRouter.post(
   authMiddleware.authorizedRoles("organizer"),
   eventController.registerUser,
 );
-eventRouter.post("/", eventController.loginUser);
+eventRouter.get("/", eventController.loginUser);
+eventRouter.get("/:id", eventController.loginUser);
+eventRouter.patch("/:id", eventController.loginUser);
+eventRouter.delete("/:id", eventController.loginUser);
 
 export default eventRouter;
