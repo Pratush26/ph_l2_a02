@@ -1,6 +1,8 @@
 import type { JwtPayload, SignOptions } from "jsonwebtoken";
 import jwt from "jsonwebtoken";
 import config from "../../config";
+import { authRepository } from "../../modules/auth/auth.repository";
+import AppError from "../AppError";
 
 const generateAccessToken = (payload: JwtPayload) => {
   return jwt.sign(payload, config.auth_secret, {
@@ -12,6 +14,14 @@ const generateRefreshToken = (payload: JwtPayload) => {
   return jwt.sign(payload, config.auth_refresh_secret, {
     expiresIn: "1d",
   });
+};
+const verifyToken = async (payload: string) => {
+  const user = jwt.verify(payload, config.auth_secret) as JwtPayload;
+  const result = await authRepository.getUserByEmail(user.email);
+  if (!result.rowCount) {
+    throw new AppError(401, "Unauthorized user!");
+  }
+  return user;
 };
 
 // const refreshAccessToken = async (token: string) => {
@@ -54,5 +64,6 @@ const generateRefreshToken = (payload: JwtPayload) => {
 export const jwtHelper = {
   generateAccessToken,
   generateRefreshToken,
+  verifyToken,
   // refreshAccessToken
 };

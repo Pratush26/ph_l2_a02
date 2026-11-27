@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { authRepository } from "./auth.repository";
 import { loginSchema, signupSchema } from "./auth.schema";
-import { jwtHelper } from "../../utils/helper/generateToken";
+import { jwtHelper } from "../../utils/helper/tokenModifiers";
 import AppError from "../../utils/AppError";
 
 const registerUser = async (payload: unknown) => {
