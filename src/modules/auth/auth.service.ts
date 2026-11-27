@@ -37,6 +37,8 @@ const loginUser = async (payload: unknown) => {
 
   // Never send the password hash back
   delete user.password;
+  delete user.created_at;
+  delete user.updated_at;
   return { user, token, refreshToken };
 };
 
