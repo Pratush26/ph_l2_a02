@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-export const BookingStatusSchema = z.enum(['confirmed', 'cancelled']);
+export const BookingStatusSchema = z.enum(["confirmed", "cancelled"]);
 
 export const CreateBookingSchema = z.object({
-  event_id: z.uuid('Invalid event ID'),
-  tickets_booked: z.number().int().positive('You must book at least one ticket'),
+  event_id: z.uuid("Invalid event ID"),
+  tickets_booked: z.number().int().positive("You must book at least one ticket"),
   attendee_id: z.uuid(),
   total_price: z.number().min(0),
   status: BookingStatusSchema,

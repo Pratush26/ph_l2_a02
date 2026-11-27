@@ -1,18 +1,18 @@
 import { z } from 'zod';
 
 export const PriceSchema = z.number()
-  .min(0, 'Price cannot be negative')
+  .min(0, "Price cannot be negative")
   .max(99999999.99)
-  .multipleOf(0.01, 'Price can have at most 2 decimal places');
+  .multipleOf(0.01, "Price can have at most 2 decimal places");
 
 // Create event
 export const CreateEventSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required').max(255),
-  description: z.string().trim().min(1, 'Description is required'),
-  category: z.string().trim().min(1, 'Category is required').max(100),
+  title: z.string().trim().min(1, "Title is required").max(255),
+  description: z.string().trim().min(1, "Description is required"),
+  category: z.string().trim().min(1," Category is required").max(100),
   date: z.coerce.date(),
-  location: z.string().trim().min(1, 'Location is required').max(255),
-  total_seats: z.number().int().positive('Total seats must be greater than 0'),
+  location: z.string().trim().min(1, "Location is required").max(255),
+  total_seats: z.number().int().positive("Total seats must be greater than 0"),
   price: PriceSchema,
 });
 

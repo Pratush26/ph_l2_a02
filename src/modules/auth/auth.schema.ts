@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
-export const UserRoleSchema = z.enum(['attendee', 'organizer']);
+export const UserRoleSchema = z.enum(["attendee", "organizer"]);
 
 export const loginSchema = z.object({
-    email: z.email('Invalid email address'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    email: z.email("Invalid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
 });
 export const signupSchema = loginSchema.extend({
-  name: z.string().trim().min(1, 'Name is required').max(255),
-  role: UserRoleSchema.default('attendee'),
+  name: z.string().trim().min(1, "Name is required").max(255),
+  role: UserRoleSchema.default("attendee"),
 });
 export const userSchema = signupSchema.extend({
   id: z.uuid(),
