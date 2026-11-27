@@ -66,17 +66,48 @@ const getBookingByAttendeeId = async (id: string) => {
   return result.rows;
 };
 
-const cancelBooking = async (id: string) => {
-  const result = await pool.query(
+// Booking + its event's date; FOR UPDATE locks the booking row until COMMIT/ROLLBACK
+const findBookingForCancel = async (id: string, db: DbExecutor = pool) => {
+  const result = await db.query(
     `
-      UPDATE events
-      SET status = "cancelled"
+      SELECT b.*, e.date AS event_date
+      FROM bookings b
+      INNER JOIN events e ON e.id = b.event_id
+      WHERE b.id = $1
+      FOR UPDATE OF b
+    `,
+    [id],
+  );
+  return result;
+};
+
+const cancelBooking = async (id: string, db: DbExecutor = pool) => {
+  const result = await db.query(
+    `
+      UPDATE bookings
+      SET status = 'cancelled', updated_at = NOW()
       WHERE id = $1
       RETURNING *
     `,
     [id],
   );
+  return result;
+};
 
+// Give the cancelled tickets back to the event
+const releaseSeats = async (
+  event_id: string,
+  tickets_booked: number,
+  db: DbExecutor = pool,
+) => {
+  const result = await db.query(
+    `
+      UPDATE events
+      SET available_seats = available_seats + $1
+      WHERE id = $2
+    `,
+    [tickets_booked, event_id],
+  );
   return result;
 };
 
@@ -84,6 +115,8 @@ export const bookingRepository = {
   reserveSeats,
   eventExists,
   createbooking,
-  getbookingByAttendeeId,
+  getBookingByAttendeeId,
+  findBookingForCancel,
   cancelBooking,
+  releaseSeats
 };

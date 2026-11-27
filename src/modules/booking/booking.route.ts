@@ -16,12 +16,11 @@ bookingRouter.get(
   authMiddleware.verifyToken,
   bookingController.getbookings,
 );
-// TODO: replace with a dedicated cancelBooking controller
 bookingRouter.patch(
   "/:id/cancel",
-  authMiddleware.authorizedRoles("attendee"),
+  authMiddleware.verifyToken,
   validateParamId,
-  bookingController.updatebooking,
+  bookingController.cancelBooking,
 );
 
 export default bookingRouter;

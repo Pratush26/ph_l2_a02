@@ -12,7 +12,7 @@ const createbooking = async (req: Request, res: Response) => {
 };
 
 const getbookings = async (req: Request, res: Response) => {
-  const result = await bookingService.getbookings(req.body);
+  const result = await bookingService.getbookings(req?.user?.id);
 
   sendResponse(true, 200, res, {
     message: "bookings retrieved successfully",
@@ -20,27 +20,11 @@ const getbookings = async (req: Request, res: Response) => {
   });
 };
 
-const getbookingById = async (req: Request<{ id: string }>, res: Response) => {
-  const result = await bookingService.getbookingById(req.params.id);
+const cancelBooking = async (req: Request<{ id: string }>, res: Response) => {
+  const result = await bookingService.cancelBooking(req.params.id,  req?.user?.id);
 
   sendResponse(true, 200, res, {
-    message: "booking retrieved successfully",
-    data: result,
-  });
-};
-const updatebooking = async (req: Request<{ id: string }>, res: Response) => {
-  const result = await bookingService.updatebooking(req.params.id,  req?.user?.id, req.body);
-
-  sendResponse(true, 200, res, {
-    message: "booking retrieved successfully",
-    data: result,
-  });
-};
-const deletebooking = async (req: Request<{ id: string }>, res: Response) => {
-  const result = await bookingService.deletebooking(req.params.id,  req?.user?.id);
-
-  sendResponse(true, 200, res, {
-    message: "booking retrieved successfully",
+    message: "Booking cancelled successfully",
     data: result,
   });
 };
@@ -48,7 +32,5 @@ const deletebooking = async (req: Request<{ id: string }>, res: Response) => {
 export const bookingController = {
   createbooking,
   getbookings,
-  getbookingById,
-  updatebooking,
-  deletebooking,
+  cancelBooking,
 };

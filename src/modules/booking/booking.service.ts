@@ -50,41 +50,55 @@ const createbooking = async (payload: unknown, attendee_id: string) => {
 };
 
 const getbookings = async (id: string) => {
-  const result = await bookingRepository.getbookingByAttendeeId(id);
+  const result = await bookingRepository.getBookingByAttendeeId(id);
   return result;
 };
 
-const updatebooking = async (
-  id: string,
-  organizer_id: string,
-  payload: unknown,
-) => {
-  const validatedPayload = UpdatebookingSchema.parse(payload);
-  const booking = await getbookingById(id);
+const cancelBooking = async (id: string, user_id: string) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
 
-  if (organizer_id != booking.organizer_id) {
-    throw new AppError(403, "Forbidden Access!");
-  }
-  const result = await bookingRepository.updatebooking({
-    id,
-    payload: validatedPayload,
-  });
-  return result.rows[0];
-};
+    // Lock the booking row so two simultaneous cancels can't both return seats
+    const bookingResult = await bookingRepository.findBookingForCancel(
+      id,
+      client,
+    );
+    const booking = bookingResult.rows[0];
 
-const deletebooking = async (id: string, organizer_id: string) => {
-  const booking = await getbookingById(id);
-  if (organizer_id != booking.organizer_id) {
-    throw new AppError(403, "Forbidden Access!");
+    if (!booking) throw new AppError(404, "Booking not found!");
+    if (booking.attendee_id !== user_id) {
+      throw new AppError(403, "Forbidden Access!");
+    }
+    if (booking.status === "cancelled") {
+      throw new AppError(409, "Booking is already cancelled!");
+    }
+    if (new Date(booking.event_date) <= new Date()) {
+      throw new AppError(
+        400,
+        "Cannot cancel a booking after the event has started!",
+      );
+    }
+
+    const result = await bookingRepository.cancelBooking(id, client);
+    await bookingRepository.releaseSeats(
+      booking.event_id,
+      booking.tickets_booked,
+      client,
+    );
+
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
-  const result = await bookingRepository.getbookingById(id);
-  return result.rows[0];
 };
 
 export const bookingService = {
   createbooking,
   getbookings,
-  getbookingById,
-  updatebooking,
-  deletebooking,
+  cancelBooking,
 };
