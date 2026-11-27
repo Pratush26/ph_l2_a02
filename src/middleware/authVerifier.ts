@@ -9,7 +9,7 @@ const verifyToken: RequestHandler = async (
   next: NextFunction,
 ) => {
   const authHeader = req.headers.authorization;
-  const token = authHeader?.split(" ")[1];
+  const token = authHeader?.startsWith("Bearer ") ? authHeader?.split(" ")[1] : authHeader;
   if (!authHeader || !token) {
     throw new Error("Access Denied! Token not found!");
   }
