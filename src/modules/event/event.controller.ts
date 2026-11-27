@@ -1,34 +1,54 @@
 import type { Request, Response } from "express";
 import { eventService } from "./event.service";
-import config from "../../config";
 import sendResponse from "../../utils/helper/sendResponse";
 
-const registerUser = async (req: Request, res: Response) => {
-  const result = await eventService.registerUser(req.body);
+const createEvent = async (req: Request, res: Response) => {
+  const result = await eventService.createEvent(req.body, req?.user?.id);
 
   sendResponse(true, 201, res, {
-    message: "User registered successfully",
+    message: "Event created successfully",
     data: result,
   });
 };
 
-const loginUser = async (req: Request, res: Response) => {
-  const result = await eventService.loginUser(req.body);
-
-  res.cookie("refreshToken", result.refreshToken, {
-    secure: config.node_env?.toLowerCase() === "production",
-    httpOnly: true,
-    sameSite: "none",
-    path: "/",
-  });
+const getEvents = async (req: Request, res: Response) => {
+  const result = await eventService.getEvents(req.body);
 
   sendResponse(true, 200, res, {
-    message: "Login successful",
-    data: { token: result.token, user: result.user },
+    message: "Events retrieved successfully",
+    data: result,
+  });
+};
+
+const getEventById = async (req: Request<{ id: string }>, res: Response) => {
+  const result = await eventService.getEventById(req.params.id);
+
+  sendResponse(true, 200, res, {
+    message: "Event retrieved successfully",
+    data: result,
+  });
+};
+const updateEvent = async (req: Request<{ id: string }>, res: Response) => {
+  const result = await eventService.updateEvent(req.params.id,  req?.user?.id, req.body);
+
+  sendResponse(true, 200, res, {
+    message: "Event retrieved successfully",
+    data: result,
+  });
+};
+const deleteEvent = async (req: Request<{ id: string }>, res: Response) => {
+  const result = await eventService.deleteEvent(req.params.id,  req?.user?.id);
+
+  sendResponse(true, 200, res, {
+    message: "Event retrieved successfully",
+    data: result,
   });
 };
 
 export const eventController = {
-  registerUser,
-  loginUser,
+  createEvent,
+  getEvents,
+  getEventById,
+  updateEvent,
+  deleteEvent,
 };

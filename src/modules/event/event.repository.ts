@@ -1,9 +1,19 @@
 import { pool } from "../../config/db";
-import type { TCreateEvent, TEvent } from "./event.schema";
+import type { TCreateEvent, TUpdateEvent } from "./event.schema";
 
-const createEvent = async (payload: TCreateEvent & {organizer_id: string}) => {
-  const { title, category, date, description, location, price, total_seats, organizer_id } =
-    payload;
+const createEvent = async (
+  payload: TCreateEvent & { organizer_id: string },
+) => {
+  const {
+    title,
+    category,
+    date,
+    description,
+    location,
+    price,
+    total_seats,
+    organizer_id,
+  } = payload;
 
   const result = await pool.query(
     `
@@ -12,51 +22,97 @@ const createEvent = async (payload: TCreateEvent & {organizer_id: string}) => {
     VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)
     RETURNING *
     `,
-    [title, category, date, description, location, price, total_seats, organizer_id],
+    [
+      title,
+      category,
+      date,
+      description,
+      location,
+      price,
+      total_seats,
+      organizer_id,
+    ],
   );
 
   return result;
 };
 
 const getEventById = async (id: string) => {
-  const result = await pool.query("SELECT * FROM events WHERE id = $1", [
-    id,
-  ]);
+  const result = await pool.query(
+    `SELECT * FROM events
+    INNER JOIN users ON events.organizer_id = users.id
+    WHERE id = $1
+    `,
+    [id],
+  );
   return result;
 };
-const getEvents = async (email: string) => {
-  const result = await pool.query("SELECT * FROM users WHERE email = $1", [
-    email,
-  ]);
+
+const getEvents = async (search?: string) => {
+  const result = await pool.query(
+    `
+      SELECT * FROM events
+      WHERE
+        ($1::TEXT IS NULL OR
+          title ILIKE '%' || $1 || '%' OR
+          description ILIKE '%' || $1 || '%'
+        )
+      ORDER BY created_at DESC
+    `,
+    [search || null],
+  );
+
+  return result.rows;
+};
+
+const deleteEvent = async (id: string) => {
+  const result = await pool.query("DELETE FROM events WHERE id = $1", [id]);
   return result;
 };
+
 const updateEvent = async ({
   id,
   payload,
 }: {
-  id: string | number;
-  payload: Partial<TEvent>;
+  id: string;
+  payload: Partial<TUpdateEvent>;
 }) => {
-  const { name, email, password, age } = payload;
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
 
   const result = await pool.query(
     `
       UPDATE users
       SET
-        name = COALESCE($1, name),
-        email = COALESCE($2, email),
-        password = COALESCE($3, password),
-        age = COALESCE($4, age),
-        updated_at = NOW()
-      WHERE id = $5
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        category = COALESCE($3, category),
+        date = COALESCE($4, date),
+        location = COALESCE($5, location),
+        total_seats = COALESCE($6, total_seats),
+        price = COALESCE($7, price),
+      WHERE id = $8
       RETURNING *
     `,
-    [name ?? null, email ?? null, password ?? null, age ?? null, id],
+    [
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      price ?? null,
+      id,
+    ],
   );
 
   return result;
 };
+
 export const eventRepository = {
   createEvent,
-  getUserByEmail,
+  getEvents,
+  getEventById,
+  updateEvent,
+  deleteEvent,
 };

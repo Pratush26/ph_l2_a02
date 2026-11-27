@@ -1,47 +1,67 @@
-import bcrypt from "bcryptjs";
 import { eventRepository } from "./event.repository";
-import { jwtHelper } from "../../utils/helper/tokenModifiers";
 import AppError from "../../utils/AppError";
+import {
+  CreateEventSchema,
+  UpdateEventSchema,
+  type TPEvent,
+  type TUpdateEvent,
+} from "./event.schema";
 
-const registerUser = async (payload: unknown) => {
-  // Throws ZodError -> 400 via globalErrorHandler
-  const { name, email, role, password } = signupSchema.parse(payload);
-  const hashedPassword = await bcrypt.hash(password, 13);
+const createEvent = async (payload: unknown, organizer_id: string) => {
+  const validatedPayload = CreateEventSchema.parse(payload);
 
-  // Duplicate email throws pg error 23505 -> 409 via globalErrorHandler
-  const result = await eventRepository.registerUser({
-    name,
-    email,
-    role,
-    password: hashedPassword,
+  const result = await eventRepository.createEvent({
+    ...validatedPayload,
+    organizer_id,
   });
-  delete result.rows[0].password
+
   return result.rows[0];
 };
 
-const loginUser = async (payload: unknown) => {
-  const { email, password } = loginSchema.parse(payload);
+const getEvents = async (search?: string) => {
+  const result = await eventRepository.getEvents(search);
+  return result;
+};
 
-  const result = await eventRepository.getUserByEmail(email);
-  const user = result.rows[0];
-
-  if (!user || !(await bcrypt.compare(password, user.password))) {
-    throw new AppError(401, "Invalid Email or Password");
+const getEventById = async (id: string): Promise<TPEvent> => {
+  const result = await eventRepository.getEventById(id);
+  if (!result.rowCount) {
+    throw new AppError(404, "Event not found!");
   }
+  return result.rows[0];
+};
 
-  // README: JWT payload is { id, role }
-  const jwtPayload = { id: user.id, role: user.role };
-  const token = jwtHelper.generateAccessToken(jwtPayload);
-  const refreshToken = jwtHelper.generateRefreshToken(jwtPayload);
+const updateEvent = async (
+  id: string,
+  organizer_id: string,
+  payload: unknown,
+) => {
+  const validatedPayload = UpdateEventSchema.parse(payload);
+  const event = await getEventById(id);
 
-  // Never send the password hash back
-  delete user.password;
-  delete user.created_at;
-  delete user.updated_at;
-  return { user, token, refreshToken };
+  if (organizer_id != event.organizer_id) {
+    throw new AppError(403, "Forbidden Access!");
+  }
+  const result = await eventRepository.updateEvent({
+    id,
+    payload: validatedPayload,
+  });
+  return result.rows[0];
+};
+
+const deleteEvent = async (id: string, organizer_id: string) => {
+  const event = await getEventById(id);
+  if (organizer_id != event.organizer_id) {
+    throw new AppError(403, "Forbidden Access!");
+  }
+  const result = await eventRepository.getEventById(id);
+  return result.rows[0];
 };
 
 export const eventService = {
-  registerUser,
-  loginUser,
+  createEvent,
+  getEvents,
+  getEventById,
+  updateEvent,
+  deleteEvent,
 };
