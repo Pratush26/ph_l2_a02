@@ -7,7 +7,6 @@ const eventRouter = Router();
 
 eventRouter.post(
   "/",
-  authMiddleware.verifyToken,
   authMiddleware.authorizedRoles("organizer"),
   eventController.createEvent,
 );
@@ -17,14 +16,12 @@ eventRouter.get("/:id", validateParamId, eventController.getEventById);
 
 eventRouter.patch(
   "/:id",
-  authMiddleware.verifyToken,
   authMiddleware.authorizedRoles("organizer"),
   validateParamId,
   eventController.updateEvent,
 );
 eventRouter.delete(
   "/:id",
-  authMiddleware.verifyToken,
   authMiddleware.authorizedRoles("organizer"),
   validateParamId,
   eventController.deleteEvent,

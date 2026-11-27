@@ -2,7 +2,7 @@ import { pool } from "../../config/db";
 import type { TCreateBooking } from "./booking.schema";
 
 const createbooking = async (
-  payload: TCreateBooking & { organizer_id: string },
+  payload: TCreateBooking & { attendee_id: string },
 ) => {
   const {
     title,
