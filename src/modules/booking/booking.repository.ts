@@ -49,14 +49,21 @@ const createbooking = async (
   return result;
 };
 
-const getbookingByAttendeeId = async (id: string) => {
+const getBookingByAttendeeId = async (id: string) => {
   const result = await pool.query(
-    `SELECT * FROM bookings
-    WHERE attendee_id = $1
-    `,
+    `SELECT
+      b.*,
+      e.id,
+      e.title,
+      e.location,
+      e.date
+    FROM bookings b
+    INNER JOIN events e ON b.event_id = e.id
+    WHERE b.attendee_id = $1`,
     [id],
   );
-  return result.rows[0];
+
+  return result.rows;
 };
 
 const cancelBooking = async (id: string) => {

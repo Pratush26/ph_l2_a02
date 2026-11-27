@@ -41,6 +41,12 @@ const updateEvent = async (
   if (organizer_id != event.organizer_id) {
     throw new AppError(403, "Forbidden Access!");
   }
+  if (validatedPayload.total_seats) {
+    if(event.total_seats - validatedPayload.total_seats > event.available_seats){
+        throw new AppError(400, "Bad Request");
+    }
+    validatedPayload.available_seats = event.available_seats + (validatedPayload.total_seats - event.total_seats)
+  }
   const result = await eventRepository.updateEvent({
     id,
     payload: validatedPayload,
@@ -52,6 +58,10 @@ const deleteEvent = async (id: string, organizer_id: string) => {
   const event = await getEventById(id);
   if (organizer_id != event.organizer_id) {
     throw new AppError(403, "Forbidden Access!");
+  }
+  const confirmedBooking = await eventRepository.getConfirmedBookingsByEvent(id);
+  if (!!confirmedBooking) {
+    throw new AppError(400, "Bad Request");
   }
   const result = await eventRepository.getEventById(id);
   return result.rows[0];

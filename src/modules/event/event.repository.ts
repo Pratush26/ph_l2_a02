@@ -69,6 +69,17 @@ const deleteEvent = async (id: string) => {
   const result = await pool.query("DELETE FROM events WHERE id = $1", [id]);
   return result;
 };
+const getConfirmedBookingsByEvent = async (id: string) => {
+  const result = await pool.query(
+    `
+    SELECT 1 FROM bookings
+    WHERE event_id = $1 AND status = $2
+    `,
+    [id, "confirmed"],
+  );
+
+  return result.rowCount;
+};
 
 const updateEvent = async ({
   id,
@@ -117,4 +128,5 @@ export const eventRepository = {
   getEventById,
   updateEvent,
   deleteEvent,
+  getConfirmedBookingsByEvent
 };

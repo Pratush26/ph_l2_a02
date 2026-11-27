@@ -4,7 +4,6 @@ import { CreateBookingSchema } from "./booking.schema";
 import { pool } from "../../config/db";
 
 const createbooking = async (payload: unknown, attendee_id: string) => {
-  // Validate before touching the database
   const { event_id, tickets_booked } = CreateBookingSchema.parse(payload);
 
   // Use a single client so all queries run in the same transaction
