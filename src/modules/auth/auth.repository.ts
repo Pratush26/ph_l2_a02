@@ -22,7 +22,13 @@ const getUserByEmail = async (email: string) => {
   return result;
 };
 
+const getUserById = async (id: string) => {
+  const result = await pool.query("SELECT * FROM users WHERE id = $1", [id]);
+  return result;
+};
+
 export const authRepository = {
   registerUser,
   getUserByEmail,
+  getUserById,
 };

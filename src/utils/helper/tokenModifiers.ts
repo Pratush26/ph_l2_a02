@@ -17,7 +17,7 @@ const generateRefreshToken = (payload: JwtPayload) => {
 };
 const verifyToken = async (payload: string) => {
   const user = jwt.verify(payload, config.auth_secret) as JwtPayload;
-  const result = await authRepository.getUserByEmail(user.email);
+  const result = await authRepository.getUserById(user.id);
   if (!result.rowCount) {
     throw new AppError(401, "Unauthorized user!");
   }

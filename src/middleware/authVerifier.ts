@@ -3,7 +3,7 @@ import { jwtHelper } from "../utils/helper/tokenModifiers";
 import type { JwtPayload } from "jsonwebtoken";
 import AppError from "../utils/AppError";
 
-const verifyToken: RequestHandler = (req, res, next) => {
+const verifyToken: RequestHandler = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     const token = authHeader?.startsWith("Bearer ")
@@ -14,7 +14,7 @@ const verifyToken: RequestHandler = (req, res, next) => {
       throw new AppError(401, "Access Denied! Token not found!");
     }
 
-    const decoded = jwtHelper.verifyToken(token);
+    const decoded = await jwtHelper.verifyToken(token);
     req.user = decoded as JwtPayload;
 
     next();
