@@ -11,7 +11,7 @@
   "license": "ISC",
   "author": "Pratush",
   "type": "module",
-  "main": "server.js",
+  "main": "src/server.ts",
   "scripts": {
     "start": "node dist/server.js",
     "dev": "tsx watch ./src/server.ts",
