@@ -63,8 +63,8 @@ const deleteEvent = async (id: string, organizer_id: string) => {
   if (!!confirmedBooking) {
     throw new AppError(400, "Bad Request");
   }
-  const result = await eventRepository.getEventById(id);
-  return result.rows[0];
+  await eventRepository.deleteEvent(id);
+  return null;
 };
 
 export const eventService = {

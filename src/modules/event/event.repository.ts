@@ -39,9 +39,12 @@ const createEvent = async (
 
 const getEventById = async (id: string) => {
   const result = await pool.query(
-    `SELECT * FROM events
-    INNER JOIN users ON events.organizer_id = users.id
-    WHERE id = $1
+    `
+    SELECT e.*,
+      json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer
+    FROM events e
+    INNER JOIN users u ON e.organizer_id = u.id
+    WHERE e.id = $1
     `,
     [id],
   );
@@ -93,7 +96,7 @@ const updateEvent = async ({
 
   const result = await pool.query(
     `
-      UPDATE users
+      UPDATE events
       SET
         title = COALESCE($1, title),
         description = COALESCE($2, description),
@@ -103,6 +106,7 @@ const updateEvent = async ({
         total_seats = COALESCE($6, total_seats),
         available_seats = COALESCE($7, available_seats),
         price = COALESCE($8, price),
+        updated_at = NOW()
       WHERE id = $9
       RETURNING *
     `,

@@ -12,7 +12,9 @@ const createEvent = async (req: Request, res: Response) => {
 };
 
 const getEvents = async (req: Request, res: Response) => {
-  const result = await eventService.getEvents(req.body);
+  const search =
+    typeof req.query.search === "string" ? req.query.search : undefined;
+  const result = await eventService.getEvents(search);
 
   sendResponse(true, 200, res, {
     message: "Events retrieved successfully",
@@ -32,7 +34,7 @@ const updateEvent = async (req: Request<{ id: string }>, res: Response) => {
   const result = await eventService.updateEvent(req.params.id,  req?.user?.id, req.body);
 
   sendResponse(true, 200, res, {
-    message: "Event retrieved successfully",
+    message: "Event updated successfully",
     data: result,
   });
 };
@@ -40,7 +42,7 @@ const deleteEvent = async (req: Request<{ id: string }>, res: Response) => {
   const result = await eventService.deleteEvent(req.params.id,  req?.user?.id);
 
   sendResponse(true, 200, res, {
-    message: "Event retrieved successfully",
+    message: "Event deleted successfully",
     data: result,
   });
 };
