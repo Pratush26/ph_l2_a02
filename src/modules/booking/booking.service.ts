@@ -28,7 +28,7 @@ const createbooking = async (payload: unknown, attendee_id: string) => {
       if (existing.organizer_id === attendee_id) {
         throw new AppError(403, "Organizers cannot book their own events!");
       }
-      throw new AppError(400, "Not enough available seats!");
+      throw new AppError(400, "Insufficient seats!");
     }
     const event = seatResult.rows[0];
 

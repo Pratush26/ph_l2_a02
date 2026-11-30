@@ -6,7 +6,7 @@ const createbooking = async (req: Request, res: Response) => {
   const result = await bookingService.createbooking(req.body, req?.user?.id);
 
   sendResponse(true, 201, res, {
-    message: "booking created successfully",
+    message: "Tickets booked successfully",
     data: result,
   });
 };
@@ -15,7 +15,7 @@ const getbookings = async (req: Request, res: Response) => {
   const result = await bookingService.getbookings(req?.user?.id);
 
   sendResponse(true, 200, res, {
-    message: "bookings retrieved successfully",
+    message: "Bookings retrieved successfully",
     data: result,
   });
 };

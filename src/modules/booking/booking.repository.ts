@@ -51,21 +51,29 @@ const createbooking = async (
 
 const getBookingByAttendeeId = async (id: string) => {
   const result = await pool.query(
-    `SELECT
-      b.*,
-      e.id,
-      e.title,
-      e.location,
-      e.date
+    `
+    SELECT
+      b.id,
+      b.tickets_booked,
+      b.total_price,
+      b.status,
+      b.created_at,
+      json_build_object(
+        'id', e.id,
+        'title', e.title,
+        'date', e.date,
+        'location', e.location
+      ) AS event
     FROM bookings b
     INNER JOIN events e ON b.event_id = e.id
-    WHERE b.attendee_id = $1`,
+    WHERE b.attendee_id = $1
+    ORDER BY b.created_at DESC
+    `,
     [id],
   );
 
   return result.rows;
 };
-
 // Booking + its event's date; FOR UPDATE locks the booking row until COMMIT/ROLLBACK
 const findBookingForCancel = async (id: string, db: DbExecutor = pool) => {
   const result = await db.query(
