@@ -7,7 +7,7 @@ import AppError from "../../utils/AppError";
 const registerUser = async (payload: unknown) => {
   // Throws ZodError -> 400 via globalErrorHandler
   const { name, email, role, password } = signupSchema.parse(payload);
-  const hashedPassword = await bcrypt.hash(password, 13);
+  const hashedPassword = await bcrypt.hash(password, 10);
 
   // Duplicate email throws pg error 23505 -> 409 via globalErrorHandler
   const result = await authRepository.registerUser({
