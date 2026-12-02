@@ -3,6 +3,143 @@
 
 *A scalable, modular backend platform for managing community events, ticket reservations with seat-count inventory, and role-based event organization.*
 
+## 🔗 Links
+
+| | |
+| :--- | :--- |
+| 🌐 **Live API** | https://event-hive-henna.vercel.app/ <!-- TODO: replace with live URL --> |
+| 🎥 **Video Walkthrough** | https://drive.google.com/file/d/1kbOL0AYDtLEULXQFjsdr8g2YpVk9qKCI/view?usp=sharing <!-- TODO: replace with video link --> |
+| 💻 **GitHub Repository** | https://github.com/Pratush26/ph_l2_a02 <!-- TODO: replace with repo link --> |
+
+---
+
+## ✨ Features
+
+- **JWT authentication** with `attendee` / `organizer` roles. Accepts both `Authorization: Bearer <token>` and `Authorization: <token>`.
+- **Event management** (create / update / delete), restricted to the organizer who owns the event.
+- **Public event browsing** with case-insensitive partial search (`ILIKE`) on title and description.
+- **Ticket booking** inside a database transaction with row-level locks, so seats can't be oversold. Checks run in order: event not found → own event → past event → not enough seats.
+- **Automatic price calculation** (`total_price = price × tickets_booked`), done in SQL `NUMERIC` so there's no floating-point error.
+- **Seat recalculation** when `total_seats` changes. It can't go below the number of tickets already sold.
+- **Booking cancellation** that puts the seats back, rejects cancelling twice (`409`), and blocks cancelling once the event has started.
+- **Zod validation** with field-level errors and one consistent success/error response format.
+- **Layered architecture**: route → controller → service → repository.
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| Runtime | Node.js |
+| Framework | Express 5 |
+| Language | TypeScript (strict mode) |
+| Database | PostgreSQL (`pg` driver, hosted on Neon) |
+| Validation | Zod 4 |
+| Auth | `jsonwebtoken`, `bcryptjs` |
+| Build / Dev | `tsup`, `tsx` |
+| Deployment | Vercel |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js **20+**
+- PostgreSQL **13+** (`gen_random_uuid()` is used for UUID primary keys)
+
+### Installation & Setup
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/YOUR-USERNAME/YOUR-REPO.git
+cd YOUR-REPO
+
+# 2. Install dependencies
+npm install
+
+# 3. Create your environment file and fill in the values
+cp .env.example .env
+
+# 4. Create the database tables, indexes and triggers
+psql "$DATABASE_URL" -f schema.sql
+
+# 5. Start the development server (hot reload)
+npm run dev
+```
+
+The server starts at `http://localhost:<PORT>`. All API routes are under `/api/v1`.
+
+### Production Build
+
+```bash
+npm run build   # bundles src/ into dist/ with tsup
+npm start       # runs dist/server.js
+```
+
+### 🔑 Environment Variables
+
+See [`.env.example`](./.env.example).
+
+| Variable | Description |
+| :--- | :--- |
+| `PORT` | Port the server listens on (e.g. `5000`) |
+| `NODE_ENV` | `development` or `production` (error details are hidden in production) |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_SECRET` | Secret used to sign access tokens |
+| `JWT_REFRESH_SECRET` | Secret used to sign refresh tokens |
+| `JWT_EXPIRES_IN` | Access token lifetime (e.g. `7d`) |
+| `FRONTENDS` | Comma-separated list of allowed CORS origins |
+
+### 📜 Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start the dev server with `tsx watch` |
+| `npm run build` | Build the production bundle with `tsup` |
+| `npm start` | Run the built server from `dist/` |
+
+---
+
+## 📡 API Endpoints (Quick Reference)
+
+Base URL: `/api/v1`. Full request and response details are in the [API Endpoints Specification](#-api-endpoints-specification-10-endpoints) below.
+
+| # | Method | Endpoint | Access |
+| :-: | :--- | :--- | :--- |
+| 1 | `POST` | `/auth/signup` | Public |
+| 2 | `POST` | `/auth/login` | Public |
+| 3 | `POST` | `/events` | Organizer |
+| 4 | `GET` | `/events?search=` | Public |
+| 5 | `GET` | `/events/:id` | Public |
+| 6 | `PATCH` | `/events/:id` | Organizer (owner) |
+| 7 | `DELETE` | `/events/:id` | Organizer (owner) |
+| 8 | `POST` | `/bookings` | Authenticated |
+| 9 | `GET` | `/bookings` | Authenticated (own bookings) |
+| 10 | `PATCH` | `/bookings/:id/cancel` | Authenticated (booking owner) |
+
+> ℹ️ All IDs are **UUIDs**. A malformed `:id` returns `400`.
+
+### 🧪 Quick Test
+
+```bash
+BASE=http://localhost:5000/api/v1
+
+# Sign up as an organizer
+curl -X POST $BASE/auth/signup -H "Content-Type: application/json" \
+  -d '{"name":"Sarah Connor","email":"sarah@eventhive.com","password":"securePassword123","role":"organizer"}'
+
+# Log in and copy data.token from the response
+curl -X POST $BASE/auth/login -H "Content-Type: application/json" \
+  -d '{"email":"sarah@eventhive.com","password":"securePassword123"}'
+
+# Create an event
+curl -X POST $BASE/events -H "Content-Type: application/json" -H "Authorization: Bearer <TOKEN>" \
+  -d '{"title":"TypeScript Advanced Architecture","description":"Deep dive into TS patterns.","category":"tech","date":"2026-12-10T10:00:00.000Z","location":"Dhaka Tech Hub","total_seats":50,"price":1500}'
+```
+
+---
+
 
 ## 👥 User Roles & Permissions
 
