@@ -1,13 +1,25 @@
 import type { Pool, PoolClient } from "pg";
 import { pool } from "../../config/db";
-import type { TCreateBooking, TUpdateBooking } from "./booking.schema";
 
 type DbExecutor = Pool | PoolClient;
 
-// Atomically decrements seats only if enough are available (prevents overselling).
-const reserveSeats = async (
+// Locks the event row for the rest of the transaction so concurrent bookings
+// can't oversell; returns the fields needed for the business-rule checks.
+const lockEventForBooking = async (event_id: string, db: DbExecutor = pool) => {
+  const result = await db.query(
+    `
+    SELECT id, organizer_id, date, available_seats, price
+    FROM events
+    WHERE id = $1
+    FOR UPDATE
+    `,
+    [event_id],
+  );
+  return result;
+};
+
+const decrementSeats = async (
   event_id: string,
-  attendee_id: string,
   tickets_booked: number,
   db: DbExecutor = pool,
 ) => {
@@ -15,35 +27,34 @@ const reserveSeats = async (
     `
     UPDATE events
     SET available_seats = available_seats - $1
-    WHERE id = $2 AND available_seats >= $1 AND organizer_id != $3
-    RETURNING id, price, available_seats
+    WHERE id = $2 AND available_seats >= $1
+    RETURNING id
     `,
-    [tickets_booked, event_id, attendee_id],
+    [tickets_booked, event_id],
   );
   return result;
 };
 
-const eventExists = async (event_id: string, db: DbExecutor = pool) => {
-  const result = await db.query(`SELECT * FROM events WHERE id = $1`, [
-    event_id,
-  ]);
-  return result;
-};
-
 const createbooking = async (
-  payload: TCreateBooking,
+  payload: {
+    event_id: string;
+    tickets_booked: number;
+    attendee_id: string;
+    price: string;
+  },
   db: DbExecutor = pool,
 ) => {
-  const { event_id, tickets_booked, attendee_id, total_price } = payload;
+  const { event_id, tickets_booked, attendee_id, price } = payload;
 
+  // total_price = price * tickets_booked, computed as NUMERIC (no float error)
   const result = await db.query(
     `
-    INSERT INTO bookings 
+    INSERT INTO bookings
     (event_id, tickets_booked, attendee_id, total_price, status)
-    VALUES ($1, $2, $3, $4, $5)
+    VALUES ($1, $2::int, $3, $4::numeric * $2::int, 'confirmed')
     RETURNING *
     `,
-    [event_id, tickets_booked, attendee_id, total_price, "confirmed"],
+    [event_id, tickets_booked, attendee_id, price],
   );
 
   return result;
@@ -82,7 +93,7 @@ const findBookingForCancel = async (id: string, db: DbExecutor = pool) => {
       FROM bookings b
       INNER JOIN events e ON e.id = b.event_id
       WHERE b.id = $1
-      FOR UPDATE OF b
+      FOR UPDATE OF b, e
     `,
     [id],
   );
@@ -111,7 +122,7 @@ const releaseSeats = async (
   const result = await db.query(
     `
       UPDATE events
-      SET available_seats = available_seats + $1
+      SET available_seats = LEAST(total_seats, available_seats + $1)
       WHERE id = $2
     `,
     [tickets_booked, event_id],
@@ -120,8 +131,8 @@ const releaseSeats = async (
 };
 
 export const bookingRepository = {
-  reserveSeats,
-  eventExists,
+  lockEventForBooking,
+  decrementSeats,
   createbooking,
   getBookingByAttendeeId,
   findBookingForCancel,

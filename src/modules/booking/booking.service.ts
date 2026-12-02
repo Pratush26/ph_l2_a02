@@ -11,31 +11,38 @@ const createbooking = async (payload: unknown, attendee_id: string) => {
   try {
     await client.query("BEGIN");
 
-    // Atomically reserve seats (fails if not enough are available)
-    const seatResult = await bookingRepository.reserveSeats(
+    // 1. Event must exist (row is locked until COMMIT/ROLLBACK)
+    const eventResult = await bookingRepository.lockEventForBooking(
       event_id,
-      attendee_id,
-      tickets_booked,
       client,
     );
+    const event = eventResult.rows[0];
+    if (!event) throw new AppError(404, "Event not found!");
 
-    if (!seatResult.rowCount) {
-      // Find out WHY the reservation failed
-      const eventResult = await bookingRepository.eventExists(event_id, client);
-      const existing = eventResult.rows[0];
-
-      if (!existing) throw new AppError(404, "Event not found!");
-      if (existing.organizer_id === attendee_id) {
-        throw new AppError(403, "Organizers cannot book their own events!");
-      }
-      throw new AppError(400, "Insufficient seats!");
+    // 2. Organizers cannot book their own events
+    if (event.organizer_id === attendee_id) {
+      throw new AppError(403, "Organizers cannot book their own events!");
     }
-    const event = seatResult.rows[0];
 
-    // pg returns NUMERIC columns as strings
-    const total_price = Number(event.price) * tickets_booked;
+    // 3. Event must not have started yet
+    if (new Date(event.date).getTime() <= Date.now()) {
+      throw new AppError(400, "Cannot book an event that has already started!");
+    }
+
+    // 4. Enough seats must be available
+    if (event.available_seats < tickets_booked) {
+      throw new AppError(
+        400,
+        event.available_seats === 0
+          ? "Event is sold out!"
+          : `Insufficient seats! Only ${event.available_seats} seat(s) available.`,
+      );
+    }
+
+    // 5 & 6. Decrement seats, insert booking with total_price = price * tickets
+    await bookingRepository.decrementSeats(event_id, tickets_booked, client);
     const result = await bookingRepository.createbooking(
-      { event_id, tickets_booked, total_price, attendee_id },
+      { event_id, tickets_booked, attendee_id, price: event.price },
       client,
     );
 
@@ -73,7 +80,7 @@ const cancelBooking = async (id: string, user_id: string) => {
     if (booking.status === "cancelled") {
       throw new AppError(409, "Booking is already cancelled!");
     }
-    if (new Date(booking.event_date) <= new Date()) {
+    if (new Date(booking.event_date).getTime() <= Date.now()) {
       throw new AppError(
         400,
         "Cannot cancel a booking after the event has started!",

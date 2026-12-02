@@ -28,6 +28,11 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
 
+// Unknown routes -> JSON 404
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: "Route not found" });
+});
+
 app.use(globalErrorHandler);
 
 export default app

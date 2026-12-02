@@ -35,34 +35,53 @@ const updateEvent = async (
   organizer_id: string,
   payload: unknown,
 ) => {
-  const validatedPayload = UpdateEventSchema.parse(payload);
+  // 404 -> 403 -> 400, as the spec requires
   const event = await getEventById(id);
+  if (organizer_id !== event.organizer_id) {
+    throw new AppError(403, "You can only update your own events!");
+  }
 
-  if (organizer_id != event.organizer_id) {
-    throw new AppError(403, "Forbidden Access!");
+  const validatedPayload = UpdateEventSchema.parse(payload ?? {});
+
+  const ticketsSold = event.total_seats - event.available_seats;
+  if (
+    validatedPayload.total_seats !== undefined &&
+    validatedPayload.total_seats < ticketsSold
+  ) {
+    throw new AppError(
+      400,
+      `total_seats cannot be lower than tickets already sold (${ticketsSold})`,
+    );
   }
-  if (validatedPayload.total_seats) {
-    if(event.total_seats - validatedPayload.total_seats > event.available_seats){
-        throw new AppError(400, "Bad Request");
-    }
-    validatedPayload.available_seats = event.available_seats + (validatedPayload.total_seats - event.total_seats)
-  }
+
   const result = await eventRepository.updateEvent({
     id,
     payload: validatedPayload,
   });
+
+  // Seats were sold between the check and the update
+  if (!result.rowCount) {
+    throw new AppError(
+      400,
+      "total_seats cannot be lower than tickets already sold",
+    );
+  }
   return result.rows[0];
 };
 
 const deleteEvent = async (id: string, organizer_id: string) => {
   const event = await getEventById(id);
-  if (organizer_id != event.organizer_id) {
-    throw new AppError(403, "Forbidden Access!");
+  if (organizer_id !== event.organizer_id) {
+    throw new AppError(403, "You can only delete your own events!");
   }
-  const confirmedBooking = await eventRepository.getConfirmedBookingsByEvent(id);
-  if (!!confirmedBooking) {
-    throw new AppError(400, "Bad Request");
+
+  if (await eventRepository.hasConfirmedBookings(id)) {
+    throw new AppError(
+      400,
+      "Cannot delete an event that has confirmed bookings!",
+    );
   }
+
   await eventRepository.deleteEvent(id);
   return null;
 };

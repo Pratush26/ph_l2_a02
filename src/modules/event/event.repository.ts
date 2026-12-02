@@ -72,26 +72,31 @@ const deleteEvent = async (id: string) => {
   const result = await pool.query("DELETE FROM events WHERE id = $1", [id]);
   return result;
 };
-const getConfirmedBookingsByEvent = async (id: string) => {
+const hasConfirmedBookings = async (id: string): Promise<boolean> => {
   const result = await pool.query(
     `
-    SELECT 1 FROM bookings
-    WHERE event_id = $1 AND status = $2
+    SELECT EXISTS (
+      SELECT 1 FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'
+    ) AS has_confirmed
     `,
-    [id, "confirmed"],
+    [id],
   );
 
-  return result.rowCount;
+  return Boolean(result.rows[0]?.has_confirmed);
 };
 
+// Partial update: omitted fields keep their current value (COALESCE).
+// When total_seats changes, available_seats is recalculated atomically as
+// new_total - tickets_sold, and the row is only updated if new_total >= tickets_sold.
 const updateEvent = async ({
   id,
   payload,
 }: {
   id: string;
-  payload: Partial<TUpdateEvent>;
+  payload: TUpdateEvent;
 }) => {
-  const { title, description, category, date, location, total_seats, price, available_seats } =
+  const { title, description, category, date, location, total_seats, price } =
     payload;
 
   const result = await pool.query(
@@ -101,13 +106,17 @@ const updateEvent = async ({
         title = COALESCE($1, title),
         description = COALESCE($2, description),
         category = COALESCE($3, category),
-        date = COALESCE($4, date),
+        date = COALESCE($4::timestamptz, date),
         location = COALESCE($5, location),
-        total_seats = COALESCE($6, total_seats),
-        available_seats = COALESCE($7, available_seats),
-        price = COALESCE($8, price),
+        available_seats = CASE
+          WHEN $6::int IS NULL THEN available_seats
+          ELSE $6::int - (total_seats - available_seats)
+        END,
+        total_seats = COALESCE($6::int, total_seats),
+        price = COALESCE($7::numeric, price),
         updated_at = NOW()
-      WHERE id = $9
+      WHERE id = $8
+        AND ($6::int IS NULL OR $6::int >= total_seats - available_seats)
       RETURNING *
     `,
     [
@@ -117,7 +126,6 @@ const updateEvent = async ({
       date ?? null,
       location ?? null,
       total_seats ?? null,
-      available_seats ?? null,
       price ?? null,
       id,
     ],
@@ -132,5 +140,5 @@ export const eventRepository = {
   getEventById,
   updateEvent,
   deleteEvent,
-  getConfirmedBookingsByEvent
+  hasConfirmedBookings,
 };

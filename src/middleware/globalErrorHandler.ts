@@ -26,7 +26,25 @@ const globalErrorHandler = (
   } else if (err.code === "23505") {
     // Postgres unique violation
     statusCode = 409;
-    message = "Email already exists";
+    message = String(err.constraint ?? "").includes("email")
+      ? "Email already exists"
+      : "Resource already exists";
+  } else if (err.code === "22P02" || err.code === "22007" || err.code === "22008") {
+    // Invalid input syntax (uuid, number, date)
+    statusCode = 400;
+    message = "Invalid input";
+  } else if (err.code === "23514") {
+    // CHECK constraint violation
+    statusCode = 400;
+    message = "Invalid value: constraint violated";
+  } else if (err.code === "23503") {
+    // Foreign key violation
+    statusCode = 404;
+    message = "Referenced resource not found";
+  } else if (err.type === "entity.parse.failed") {
+    // Malformed JSON body
+    statusCode = 400;
+    message = "Malformed JSON body";
   }
 
   if (statusCode >= 500) console.error(err);
